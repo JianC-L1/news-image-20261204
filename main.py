@@ -1,29 +1,36 @@
 #!/usr/bin/env python3
-"""Entry for the make.fun bounty 'Sum up 4 December's world news in one image'.
+"""Entrypoint for the 4 December 2026 world news image entry.
 
-Copies the entry image (entry.png, stored in this repository) to the
-output directory as entry.png. Standard library only, no network,
-no randomness, no timestamps: every run writes the same bytes.
+Running this script copies the bundled news image ``entry.png`` into the
+output directory required by the make.fun harness, byte for byte, so the
+submitted image is reproduced exactly on every run.
 """
 
+import hashlib
 import os
-import shutil
 import sys
+from pathlib import Path
 
 
-def main():
-    here = os.path.dirname(os.path.abspath(__file__))
-    src = os.path.join(here, "entry.png")
-    if not os.path.isfile(src):
-        print("Missing entry image: " + src, file=sys.stderr)
+def main() -> int:
+    script_dir = Path(__file__).resolve().parent
+    source = script_dir / "entry.png"
+
+    output_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
+    destination = Path(output_dir) / "entry.png"
+
+    if not source.is_file():
+        print(f"error: source image not found: {source}", file=sys.stderr)
         return 1
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
-    os.makedirs(out_dir, exist_ok=True)
-    dst = os.path.join(out_dir, "entry.png")
-    shutil.copyfile(src, dst)
-    print("Wrote " + dst)
+
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    data = source.read_bytes()
+    destination.write_bytes(data)
+
+    digest = hashlib.sha256(data).hexdigest()
+    print(f"wrote {destination} ({len(data)} bytes, sha256 {digest})")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())
